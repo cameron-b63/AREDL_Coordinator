@@ -17,7 +17,14 @@ pub struct UpstreamLevel {
     pub nlw_tier: Option<String>,
 }
 
-/// `GET /aredl/clan/{id}` — clan profile with completed records.
+/// `GET /aredl/tags` — tag catalog used to resolve level tag IDs to names.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Tag {
+    pub id: String,
+    pub name: String,
+}
+
+/// `GET /aredl/profile/clan/{id}` — clan profile with completed records.
 #[derive(Debug, Deserialize, Serialize)]
 pub struct ClanProfile {
     pub records: Vec<ClanRecord>,
@@ -59,7 +66,7 @@ pub struct ClanRecordUser {
     pub discord_avatar: Option<String>,
 }
 
-/// `GET /aredl/profile/{id}` — user AREDL profile with completion records.
+/// `GET /aredl/profile/user/{id}` — user AREDL profile with completion records.
 #[derive(Debug, Deserialize, Serialize)]
 pub struct UserProfile {
     pub records: Vec<ProfileRecord>,
