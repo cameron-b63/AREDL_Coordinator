@@ -1,4 +1,7 @@
-use crate::aredl::{fetch_clan_profile_cached, fetch_levels, UpstreamError};
+use crate::aredl::{
+    fetch_clan_profile_cached, fetch_levels, fetch_tags_cached, resolve_level_tags, tag_name_map,
+    UpstreamError,
+};
 use crate::board::{board_cache_control_header, board_cache_key, build_board, BoardResponse};
 use crate::claims::list_all_claims;
 use crate::env;
@@ -38,7 +41,7 @@ pub async fn board(req: Request, ctx: RouteContext<()>) -> Result<Response> {
         return Ok(cached);
     }
 
-    let levels = match fetch_levels(&ctx.env, exclude_legacy).await {
+    let mut levels = match fetch_levels(&ctx.env, exclude_legacy).await {
         Ok(levels) => levels,
         Err(err) => return upstream_error_response(err),
     };
@@ -47,6 +50,12 @@ pub async fn board(req: Request, ctx: RouteContext<()>) -> Result<Response> {
         Ok(clan) => clan,
         Err(err) => return upstream_error_response(err),
     };
+
+    let tag_catalog = match fetch_tags_cached(&ctx.env).await {
+        Ok(tags) => tag_name_map(tags),
+        Err(_) => Default::default(),
+    };
+    resolve_level_tags(&mut levels, &tag_catalog);
 
     let claims = list_all_claims(&ctx.env).await?;
     let body = build_board(levels, clan, claims);

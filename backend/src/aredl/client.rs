@@ -1,4 +1,4 @@
-use super::types::{ClanProfile, ResolvedLevelDetail, UpstreamLevel};
+use super::types::{ClanProfile, ResolvedLevelDetail, Tag, UpstreamLevel};
 use crate::env;
 use serde::Deserialize;
 use worker::{Env, Fetch, Method, Request};
@@ -26,7 +26,9 @@ pub async fn fetch_clan_profile(
     clan_id: &str,
 ) -> std::result::Result<ClanProfile, UpstreamError> {
     let base = env::aredl_api_base(env).map_err(|_| UpstreamError { status: 0 })?;
-    let url = format!("{base}/aredl/clan/{clan_id}");
+    // AREDL moved this from `/aredl/clan/{id}`. The old path 308s to a Location
+    // that drops `/v2`, which Cloudflare answers with 403.
+    let url = format!("{base}/aredl/profile/clan/{clan_id}");
     fetch_json(&url).await
 }
 
@@ -35,7 +37,14 @@ pub async fn fetch_user_profile(
     user_id: &str,
 ) -> std::result::Result<super::types::UserProfile, UpstreamError> {
     let base = env::aredl_api_base(env).map_err(|_| UpstreamError { status: 0 })?;
-    let url = format!("{base}/aredl/profile/{user_id}");
+    // Same move as clan profiles: `/aredl/profile/{id}` now redirects incorrectly.
+    let url = format!("{base}/aredl/profile/user/{user_id}");
+    fetch_json(&url).await
+}
+
+pub async fn fetch_tags(env: &Env) -> std::result::Result<Vec<Tag>, UpstreamError> {
+    let base = env::aredl_api_base(env).map_err(|_| UpstreamError { status: 0 })?;
+    let url = format!("{base}/aredl/tags");
     fetch_json(&url).await
 }
 

@@ -1,9 +1,12 @@
-use super::{fetch_clan_profile, fetch_user_profile, ClanProfile, UpstreamError, UserProfile};
+use super::{
+    fetch_clan_profile, fetch_tags, fetch_user_profile, ClanProfile, Tag, UpstreamError, UserProfile,
+};
 use crate::env;
 use worker::{Cache, Env, Result};
 
 const CLAN_CACHE_TTL_SECONDS: u32 = 900;
 const PROFILE_CACHE_TTL_SECONDS: u32 = 300;
+const TAGS_CACHE_TTL_SECONDS: u32 = 900;
 
 fn clan_cache_key(clan_id: &str) -> String {
     format!("https://aredl-coordinator.internal/cache/clan?v=1&clan_id={clan_id}")
@@ -11,6 +14,10 @@ fn clan_cache_key(clan_id: &str) -> String {
 
 fn profile_cache_key(user_id: &str) -> String {
     format!("https://aredl-coordinator.internal/cache/profile?v=1&user_id={user_id}")
+}
+
+fn tags_cache_key() -> String {
+    "https://aredl-coordinator.internal/cache/aredl/tags?v=1".to_string()
 }
 
 pub async fn fetch_clan_profile_cached(
@@ -63,6 +70,28 @@ pub async fn fetch_user_profile_cached(
     }
 
     Ok(profile)
+}
+
+pub async fn fetch_tags_cached(env: &Env) -> std::result::Result<Vec<Tag>, UpstreamError> {
+    let cache = Cache::default();
+    let key = tags_cache_key();
+
+    if let Ok(Some(mut cached)) = cache.get(&key, false).await {
+        if let Ok(tags) = cached.json::<Vec<Tag>>().await {
+            return Ok(tags);
+        }
+    }
+
+    let tags = fetch_tags(env).await?;
+    if let Ok(mut response) = worker::Response::from_json(&tags) {
+        let _ = response.headers_mut().set(
+            "Cache-Control",
+            &format!("public, max-age={TAGS_CACHE_TTL_SECONDS}, s-maxage={TAGS_CACHE_TTL_SECONDS}"),
+        );
+        let _ = cache.put(&key, response).await;
+    }
+
+    Ok(tags)
 }
 
 pub async fn level_has_clan_completion(env: &Env, level_id: &str) -> Result<bool> {

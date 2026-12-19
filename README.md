@@ -166,7 +166,7 @@ Sign-in requires the Discord role configured as `DISCORD_REQUIRED_ROLE_ID` in th
 
 ## External API
 
-Level data and clan completions come from the [AREDL API v2](https://api.aredl.net/v2/docs) (`https://api.aredl.net/v2/api`). The board endpoint merges `GET /aredl/levels` with `GET /aredl/clan/{AREDL_CLAN_ID}` (NSH clan records) and reads claims from D1. Each user may hold one claim per level; clobbering inserts a new row and preserves the previous claim. The board shows the highest-severity claim per level. De-escalating (submitting a lower priority on your own claim) updates your row; **Remove Claim** deletes it; admin reset clears all claims on a level. User hardest for filters is the manual override in D1 when set, otherwise from `GET /aredl/profile/{discord_id}`. Filter and sort preferences are stored per user in D1 (`preferences_json`).
+Level data and clan completions come from the [AREDL API v2](https://api.aredl.net/v2/docs) (`https://api.aredl.net/v2/api`). The board endpoint merges `GET /aredl/levels` with `GET /aredl/profile/clan/{AREDL_CLAN_ID}` (NSH clan records) and reads claims from D1. Level payloads now carry tag IDs, so the board also loads `GET /aredl/tags` and maps those IDs to names. Each user may hold one claim per level; clobbering inserts a new row and preserves the previous claim. The board shows the highest-severity claim per level. De-escalating (submitting a lower priority on your own claim) updates your row; **Remove Claim** deletes it; admin reset clears all claims on a level. User hardest for filters is the manual override in D1 when set, otherwise from `GET /aredl/profile/user/{discord_id}`. Filter and sort preferences are stored per user in D1 (`preferences_json`).
 
 ## Data persistence
 
